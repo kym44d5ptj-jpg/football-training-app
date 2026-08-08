@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#111827" />
+<title>Weekly Football Training</title>
+<style>
+  :root{
+    --bg:#0b1220;
+    --card:#131d2f;
+    --card2:#172338;
+    --text:#f8fafc;
+    --muted:#aab6c8;
+    --accent:#79e28b;
+    --accent2:#79b8ff;
+    --danger:#ff7b7b;
+    --line:#25334b;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,Arial,sans-serif;
+    background:linear-gradient(180deg,#09101d 0%,#0d1626 100%);
+    color:var(--text);
+    min-height:100vh;
+  }
+  .wrap{max-width:760px;margin:0 auto;padding:calc(18px + env(safe-area-inset-top)) 16px calc(36px + env(safe-area-inset-bottom))}
+  header{padding:8px 2px 16px}
+  h1{margin:0 0 6px;font-size:30px;line-height:1.05}
+  .sub{color:var(--muted);font-size:14px}
+  .progress-card,.timer-card,.install-card{
+    background:rgba(19,29,47,.96);
+    border:1px solid var(--line);
+    border-radius:18px;
+    padding:16px;
+    margin:12px 0;
+    box-shadow:0 10px 24px rgba(0,0,0,.16);
+  }
+  .progress-top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+  .progressbar{height:10px;background:#0a1020;border-radius:999px;overflow:hidden;margin-top:12px}
+  .progressfill{height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:.25s}
+  .days{display:grid;gap:12px;margin-top:14px}
+  details{
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:18px;
+    overflow:hidden;
+  }
+  summary{
+    cursor:pointer;
+    list-style:none;
+    padding:16px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+    font-weight:700;
+  }
+  summary::-webkit-details-marker{display:none}
+  .daymeta{display:flex;align-items:center;gap:10px}
+  .badge{
+    font-size:12px;
+    color:#08111d;
+    background:var(--accent);
+    padding:4px 8px;
+    border-radius:999px;
+    font-weight:800;
+  }
+  .rest{background:#d7def0}
+  .content{padding:0 16px 16px}
+  .focus{color:var(--muted);margin:0 0 12px}
+  .exercise{
+    display:flex;
+    gap:11px;
+    padding:12px 0;
+    border-top:1px solid var(--line);
+    align-items:flex-start;
+  }
+  .exercise:first-of-type{border-top:0}
+  input[type=checkbox]{width:22px;height:22px;accent-color:#79e28b;flex:0 0 auto;margin-top:1px}
+  .exname{font-weight:650}
+  .exdesc{color:var(--muted);font-size:13px;margin-top:3px;line-height:1.35}
+  button{
+    border:0;border-radius:12px;padding:11px 14px;font-weight:750;font-size:14px;
+    background:var(--accent);color:#08111d;cursor:pointer
+  }
+  button.secondary{background:#25334b;color:var(--text)}
+  button.danger{background:#4a2730;color:#ffd5d5}
+  .timer-display{
+    font-variant-numeric:tabular-nums;
+    font-size:52px;font-weight:800;text-align:center;letter-spacing:1px;margin:10px 0 14px
+  }
+  .timer-state{text-align:center;color:var(--muted);font-weight:650}
+  .timer-controls{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+  .preset-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;justify-content:center}
+  .preset-row button{background:#20304b;color:#dbe7f7}
+  .section-title{margin:0;font-size:18px}
+  .small{font-size:13px;color:var(--muted);line-height:1.45}
+  .footer{color:#7f8ba0;text-align:center;font-size:12px;margin-top:18px}
+  .done-label{color:var(--accent);font-size:12px;font-weight:800;display:none}
+  details[data-complete="true"] .done-label{display:inline}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>⚽ Weekly Football Training</h1>
+    <div class="sub">6 training days • striker + fullback • technique • speed • match fitness</div>
+  </header>
+
+  <section class="progress-card">
+    <div class="progress-top">
+      <div>
+        <div class="section-title">Weekly progress</div>
+        <div class="small" id="progressText">0% complete</div>
+      </div>
+      <button class="secondary" id="resetBtn">Reset week</button>
+    </div>
+    <div class="progressbar"><div class="progressfill" id="progressFill"></div></div>
+  </section>
+
+  <section class="timer-card">
+    <h2 class="section-title">Interval timer</h2>
+    <div class="timer-state" id="timerState">Ready</div>
+    <div class="timer-display" id="timerDisplay">00:30</div>
+    <div class="timer-controls">
+      <button id="startPause">Start</button>
+      <button class="secondary" id="timerReset">Reset</button>
+    </div>
+    <div class="preset-row">
+      <button data-sec="20">20 sec</button>
+      <button data-sec="30">30 sec</button>
+      <button data-sec="45">45 sec</button>
+      <button data-sec="60">60 sec</button>
+      <button data-sec="90">90 sec</button>
+    </div>
+  </section>
+
+  <main class="days" id="days">
+
+    <details open>
+      <summary><div class="daymeta"><span>Monday</span><span class="badge">Technique</span></div><span class="done-label">DONE ✓</span></summary>
+      <div class="content">
+        <p class="focus">Ball mastery + first touch • 75–90 min</p>
+        <label class="exercise"><input type="checkbox"><span><div class="exname">Dynamic warm-up — 10 min</div><div class="exdesc">Light jog, mobility, ankle/hip activation, progressive touches.</div></span></label>
+        <label class="exercise"><input type="checkbox"><span><div class="exname">500–700 ball touches — 15 min</div><div class="exdesc">Toe taps, foundations, inside/outside touches, sole rolls, V-pulls and weak-foot emphasis.</div></span></label>
+        <label class="exercise"><input type="checkbox"><span><div class="exname">Ladder + ball — 10 min</div><div class="exdesc">Quick-feet patterns, then immediately control and move the ball.</div></span></label>
+        <label class="exercise"><input type="checkbox"><span><div class="exname">Wall passing — 20 min</div><div class="exdesc">1-touch and 2-touch passing, alternating feet and receiving across the body.</div></span></label>
+        <label class="exercise"><input type="checkbox"><span><div class="exname">First touch into space — 20 min</div><div class="exdesc">Receive from the wall and take the first touch around a cone into the next action.</div></span></label>
+        <label class="exercise"><input type="checkbox"><span><div class="exname">Weak-foot passing — 15 min</div><div class="exdesc">Short, medium and driven passes using only the weaker foot.</div></span></label>
+        <label class="exercise"><input type="checkbox"><span><div class="exname">Juggling + core/mobility — 15 min</div><div class="exdesc">Finish with a juggling challenge, then light core and mobility.</div></span></label>
+      </div>
+    </details>
+
+    <details>
+      <summary><div class="daymeta"><span>Tuesday</span><span class="badge">Speed + 1v1</span></div><span class="done-label">DONE ✓</span></summary>
+      <div class="content">
+        <p class="focus">Acceleration, agility and beating defenders • 70–85 min</p>
+        <label class="exercise"><input type="checkbox"><span><div class="exname">Warm-up + sprint mechanics — 12 min</div><div class="exdesc">A-skips, high knees, ankling, lateral movement and 3 progressive accelerations.</div></span></label>
+        <label class="exercise"><input type="checkbox"><span><div class="exname">10 × 10 m sprints</div><div class="exdesc">Explode from varied starting positions. Walk back and recover fully.</div></span></label>
+        <label class="exercise"><input type="checkbox"><span><div class="exname">8 × 20 m sprints</div><div class="exdesc">Max-quality acceleration. Stop if speed noticeably drops.</div></span></label>
+        <label class="exercise"><input type="checkbox"><span><div class="exname">Ladder agility — 10 min</div><div class="exdesc">Fast feet, lateral patterns and change-of-direction combinations.</div></span></label>
+        <label class="exercise"><input type="checkbox"><span><div class="exname">Cone dribbling at speed — 15 min</div><div class="exdesc">Slalom, sharp cuts and explosive exit touches with both feet.</div></span></label>
+        <label class="exercise"><input type="checkbox"><span><div class="exname">1v1 move practice — 15 min</div><div class="exdesc">Step-over, scissors, body feint and inside-out move; attack a cone then accelerate away.</div></span></label>
+        <label class="exercise"><input type="checkbox"><span><div class="exname">Band-resisted accelerations — 3–4 sets</div><div class="exdesc">Short explosive efforts with full control and recovery.</div></span></label>
+      </div>
+    </details>
+
+    <details>
+      <summary><div class="daymeta"><span>Wednesday</span><span class="badge">Striker</span></div><span class="done-label">DONE ✓</span></summary>
+      <div class="content">
+        <p class="focus">Finishing from different angles and situations • 75–90 min</p>
+        <label class="exercise"><input type="checkbox"><span><div class="exname">Warm-up + ball activation — 10 min</div><div class="exdesc">Dynamic movement and light finishing touches.</div></span></label>
+        <label class="exercise"><input type="checkbox"><span><div class="exname">First-touch finishing — 15 min</div><div class="exdesc">Play into the wall, control into space and finish quickly.</div></span></label>
+        <label class="exercise"><input type="checkbox"><span><div class="exname">Turn-and-shoot — 15 min</div><div class="exdesc">Receive with back to goal, turn both directions and finish.</div></span></label>
+        <label class="exercise"><input type="checkbox"><span><div class="exname">Weak-foot finishing — 15 min</div><div class="exdesc">Prioritize accuracy, then increase speed and power.</div></span></label>
+        <label class="exercise"><input type="checkbox"><span><div class="exname">One-touch wall finishes — 15 min</div><div class="exdesc">Pass into wall, adjust feet and strike first time when possible.</div></span></label>
+        <label class="exercise"><input type="checkbox"><span><div class="exname">Long shots + volleys — 15 min</div><div class="exdesc">Controlled long-range strikes, then safe volley technique.</div></span></label>
+        <label class="exercise"><input type="checkbox"><span><div class="exname">Penalties / free kicks — 10 min</div><div class="exdesc">Finish with calm, repeatable set-piece technique.</div></span></label>
+      </div>
+    </details>
+
+    <details>
+      <summary><div class="daymeta"><span>Thursday</span><span class="badge">Fullback</span></div><span class="done-label">DONE ✓</span></summary>
+      <div class="content">
+        <p class="focus">Modern attacking fullback + defensive movement • 75–90 min</p>
+        <label class="exercise"><input type="checkbox"><span><div class="exname">Warm-up — 10 min</div><div class="exdesc">Mobility, lateral steps, backpedal and progressive runs.</div></span></label>
+        <label class="exercise"><input type="checkbox"><span><div class="exname">Receiving on the move — 15 min</div><div class="exdesc">Open body shape, first touch forward and play quickly.</div></span></label>
+        <label class="exercise"><input type="checkbox"><span><div class="exname">Long passing — 15 min</div><div class="exdesc">Driven and lofted passes toward marked target zones.</div></span></label>
+        <label class="exercise"><input type="checkbox"><span><div class="exname">Crossing from both sides — 20 min</div><div class="exdesc">Low cutbacks, driven crosses and lifted crosses after a run.</div></span></label>
+        <label class="exercise"><input type="checkbox"><span><div class="exname">Defensive footwork — 12 min</div><div class="exdesc">Jockey, shuffle, drop step and close-down angles around cones.</div></span></label>
+        <label class="exercise"><input type="checkbox"><span><div class="exname">Recovery runs — 8 reps</div><div class="exdesc">Sprint back 20–30 m, decelerate under control and reset.</div></span></label>
+        <label class="exercise"><input type="checkbox"><span><div class="exname">Sprint → cross combinations — 10 min</div><div class="exdesc">Overlap-style run, controlled first touch and game-speed delivery.</div></span></label>
+        <label class="exercise"><input type="checkbox"><span><div class="exname">Band strength + mobility — 10 min</div><div class="exdesc">Lateral band walks, glute work and relaxed lower-body mobility.</div></span></label>
+      </div>
+    </details>
+
+    <details>
+      <summary><div class="daymeta"><span>Friday</span><span class="badge">Elite Technical</span></div><span class="done-label">DONE ✓</span></summary>
+      <div class="content">
+        <p class="focus">Highest-volume technical day • 85–105 min</p>
+        <label class="exercise"><input type="checkbox"><span><div class="exname">Warm-up — 10 min</div><div class="exdesc">Dynamic mobility, touches and progressive changes of pace.</div></span></label>
+        <label class="exercise"><input type="checkbox"><span><div class="exname">1000-touch challenge — 20–25 min</div><div class="exdesc">Mix foundations, sole work, inside/outside, pulls, turns and juggling.</div></span></label>
+        <label class="exercise"><input type="checkbox"><span><div class="exname">Weak-foot only — 15 min</div><div class="exdesc">Dribble, pass and receive without using the stronger foot.</div></span></label>
+        <label class="exercise"><input type="checkbox"><span><div class="exname">One-touch wall passing — 12 min</div><div class="exdesc">Fast rhythm with both feet; vary angle and distance.</div></span></label>
+        <label class="exercise"><input type="checkbox"><span><div class="exname">Tight-space dribbling — 12 min</div><div class="exdesc">Small cone box, frequent direction changes and close control.</div></span></label>
+        <label class="exercise"><input type="checkbox"><span><div class="exname">Speed dribble + finishing — 15 min</div><div class="exdesc">Explode through cones, push the ball into space and finish.</div></span></label>
+        <label class="exercise"><input type="checkbox"><span><div class="exname">Conditioning — 10 × 100 m</div><div class="exdesc">Controlled hard efforts with enough recovery to keep technique clean.</div></span></label>
+        <label class="exercise"><input type="checkbox"><span><div class="exname">30 sec work / 30 sec rest — 8 rounds</div><div class="exdesc">Use the built-in interval timer. Keep the final block hard but controlled.</div></span></label>
+      </div>
+    </details>
+
+    <details>
+      <summary><div class="daymeta"><span>Saturday</span><span class="badge">Match Simulation</span></div><span class="done-label">DONE ✓</span></summary>
+      <div class="content">
+        <p class="focus">Put the week together at game speed • 70–90 min</p>
+        <label class="exercise"><input type="checkbox"><span><div class="exname">Match warm-up — 10 min</div><div class="exdesc">Dynamic mobility, ball work and 3 progressive sprints.</div></span></label>
+        <label class="exercise"><input type="checkbox"><span><div class="exname">Position-specific movement — 12 min</div><div class="exdesc">Alternate striker runs and fullback overlap/recovery patterns.</div></span></label>
+        <label class="exercise"><input type="checkbox"><span><div class="exname">Game-speed passing — 12 min</div><div class="exdesc">Wall combinations with scanning and limited touches.</div></span></label>
+        <label class="exercise"><input type="checkbox"><span><div class="exname">Sprint → receive → shoot — 15 min</div><div class="exdesc">Explosive run before receiving, then finish within 1–2 touches.</div></span></label>
+        <label class="exercise"><input type="checkbox"><span><div class="exname">Sprint → cross — 15 min</div><div class="exdesc">Fullback-style overlap, first touch forward and game-speed delivery.</div></span></label>
+        <label class="exercise"><input type="checkbox"><span><div class="exname">Transition circuit — 12 min</div><div class="exdesc">Attack action → immediate recovery run → next technical action.</div></span></label>
+        <label class="exercise"><input type="checkbox"><span><div class="exname">Small-sided game / solo match circuit — 15–25 min</div><div class="exdesc">If alone, cycle through dribble, wall pass, sprint, finish and recovery at match intensity.</div></span></label>
+      </div>
+    </details>
+
+    <details>
+      <summary><div class="daymeta"><span>Sunday</span><span class="badge rest">Rest</span></div><span class="done-label">DONE ✓</span></summary>
+      <div class="content">
+        <p class="focus">Full recovery day</p>
+        <label class="exercise"><input type="checkbox"><span><div class="exname">Rest + recovery</div><div class="exdesc">Easy walking, stretching or foam rolling only. Optional very light juggling. Prioritize food, hydration and sleep.</div></span></label>
+      </div>
+    </details>
+
+  </main>
+
+  <section class="install-card">
+    <h2 class="section-title">Add it to your iPhone</h2>
+    <p class="small">Open this file in Safari → tap Share → <b>Add to Home Screen</b>. Your checked exercises and progress are saved on this device.</p>
+  </section>
+
+  <div class="footer">Training tracker • data stays in your browser</div>
+</div>
+
+<script>
+const checkboxes = [...document.querySelectorAll('input[type="checkbox"]')];
+const progressFill = document.getElementById('progressFill');
+const progressText = document.getElementById('progressText');
+
+function keyFor(i){ return 'football_week_cb_' + i; }
+
+checkboxes.forEach((cb,i)=>{
+  cb.checked = localStorage.getItem(keyFor(i)) === '1';
+  cb.addEventListener('change', ()=>{
+    localStorage.setItem(keyFor(i), cb.checked ? '1' : '0');
+    updateProgress();
+  });
+});
+
+function updateProgress(){
+  const done = checkboxes.filter(c=>c.checked).length;
+  const pct = Math.round(done / checkboxes.length * 100);
+  progressFill.style.width = pct + '%';
+  progressText.textContent = `${pct}% complete • ${done}/${checkboxes.length} exercises`;
+
+  document.querySelectorAll('details').forEach(d=>{
+    const boxes=[...d.querySelectorAll('input[type="checkbox"]')];
+    d.dataset.complete = boxes.length && boxes.every(b=>b.checked) ? 'true' : 'false';
+  });
+}
+updateProgress();
+
+document.getElementById('resetBtn').addEventListener('click', ()=>{
+  if(confirm('Reset all weekly progress?')){
+    checkboxes.forEach((cb,i)=>{cb.checked=false; localStorage.removeItem(keyFor(i));});
+    updateProgress();
+  }
+});
+
+// Timer
+let total = 30;
+let remaining = 30;
+let timer = null;
+let running = false;
+const display = document.getElementById('timerDisplay');
+const state = document.getElementById('timerState');
+const startPause = document.getElementById('startPause');
+
+function renderTime(){
+  const m = Math.floor(remaining/60).toString().padStart(2,'0');
+  const s = (remaining%60).toString().padStart(2,'0');
+  display.textContent = `${m}:${s}`;
+}
+function stopTimer(){
+  clearInterval(timer);
+  timer=null;
+  running=false;
+  startPause.textContent='Start';
+}
+function setPreset(sec){
+  stopTimer();
+  total=sec; remaining=sec;
+  state.textContent='Ready';
+  renderTime();
+}
+document.querySelectorAll('[data-sec]').forEach(btn=>{
+  btn.addEventListener('click',()=>setPreset(parseInt(btn.dataset.sec)));
+});
+startPause.addEventListener('click',()=>{
+  if(running){
+    stopTimer();
+    state.textContent='Paused';
+    return;
+  }
+  if(remaining<=0) remaining=total;
+  running=true;
+  startPause.textContent='Pause';
+  state.textContent='Go!';
+  timer=setInterval(()=>{
+    remaining--;
+    renderTime();
+    if(remaining<=0){
+      stopTimer();
+      state.textContent='Done ✓';
+      if(navigator.vibrate) navigator.vibrate([200,100,200]);
+      try{
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.frequency.value=880; gain.gain.value=.12;
+        osc.start(); setTimeout(()=>{osc.stop();ctx.close();},350);
+      }catch(e){}
+    }
+  },1000);
+});
+document.getElementById('timerReset').addEventListener('click',()=>setPreset(total));
+renderTime();
+</script>
+</body>
+</html>
